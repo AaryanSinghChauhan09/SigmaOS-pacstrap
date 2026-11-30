@@ -143,16 +143,25 @@ mod tests {
     #[test]
     fn test_whitespace_target_rejected_aaa() {
         // Arrange / Act / Assert
-        assert!(matches!(Pacstrap::new("   "), Err(PacstrapError::EmptyTarget)));
+        assert!(matches!(
+            Pacstrap::new("   "),
+            Err(PacstrapError::EmptyTarget)
+        ));
     }
 
     #[test]
     fn test_empty_package_name_rejected_aaa() {
         // Arrange
         let mut p = Pacstrap::new("/mnt").unwrap();
-        let pkg = Package { name: "  ".into(), version: None };
+        let pkg = Package {
+            name: "  ".into(),
+            version: None,
+        };
         // Act / Assert
-        assert!(matches!(p.add_package(pkg), Err(PacstrapError::EmptyPackage)));
+        assert!(matches!(
+            p.add_package(pkg),
+            Err(PacstrapError::EmptyPackage)
+        ));
     }
 
     #[test]
@@ -160,7 +169,11 @@ mod tests {
         // Arrange
         let mut p = Pacstrap::new("/mnt").unwrap();
         // Act
-        p.add_package(Package { name: "linux".into(), version: Some("6.1".into()) }).unwrap();
+        p.add_package(Package {
+            name: "linux".into(),
+            version: Some("6.1".into()),
+        })
+        .unwrap();
         // Assert
         assert_eq!(p.list_packages()[0].version.as_deref(), Some("6.1"));
     }
@@ -169,8 +182,13 @@ mod tests {
     fn test_save_load_roundtrip_aaa() {
         // Arrange
         let mut p = Pacstrap::new("/mnt").unwrap();
-        p.add_package(Package { name: "base".into(), version: None }).unwrap();
-        let path = std::env::temp_dir().join(format!("sigmaos-test-pacstrap-{}.json", std::process::id()));
+        p.add_package(Package {
+            name: "base".into(),
+            version: None,
+        })
+        .unwrap();
+        let path =
+            std::env::temp_dir().join(format!("sigmaos-test-pacstrap-{}.json", std::process::id()));
         // Act
         p.save_to(&path).unwrap();
         let loaded = Pacstrap::load_from(&path).unwrap();
@@ -179,5 +197,4 @@ mod tests {
         assert_eq!(loaded.list_packages().len(), 1);
         assert_eq!(loaded.list_packages()[0].name, "base");
     }
-
 }
