@@ -1,0 +1,4 @@
+name = "SigmaOS-pacstrap"
+description = "Install packages to new system during installation"
+version = "0.1.0"
+license = "GPL-3.0-or-later"

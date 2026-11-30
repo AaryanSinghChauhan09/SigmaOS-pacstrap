@@ -1,0 +1,1 @@
+/home/aaryansinghchauhan/sigmaos-work/SigmaOS-pacstrap/target/debug/sigmaos-pacstrap: /home/aaryansinghchauhan/sigmaos-work/SigmaOS-pacstrap/src/lib.rs /home/aaryansinghchauhan/sigmaos-work/SigmaOS-pacstrap/src/main.rs

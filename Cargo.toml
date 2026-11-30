@@ -1,0 +1,18 @@
+[package]
+name = "SigmaOS-pacstrap"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "SigmaOS pacstrap component - Install packages to new system"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lib]
+name = "pacstrap"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sigmaos-pacstrap"
+path = "src/main.rs"
