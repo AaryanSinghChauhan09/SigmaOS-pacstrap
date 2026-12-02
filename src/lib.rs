@@ -31,6 +31,16 @@ impl fmt::Display for PacstrapError {
 
 impl std::error::Error for PacstrapError {}
 
+/// On-disk state format. Versioned so future fields can migrate safely.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct PacstrapState {
+    version: u32,
+    target: String,
+    packages: Vec<Package>,
+}
+
+const STATE_VERSION: u32 = 1;
+
 pub struct Pacstrap {
     target: String,
     packages: Vec<Package>,
@@ -81,7 +91,12 @@ impl Pacstrap {
     }
 
     pub fn save_to(&self, path: &PathBuf) -> Result<(), String> {
-        let j = serde_json::to_string_pretty(&self.packages).map_err(|e| e.to_string())?;
+        let state = PacstrapState {
+            version: STATE_VERSION,
+            target: self.target.clone(),
+            packages: self.packages.clone(),
+        };
+        let j = serde_json::to_string_pretty(&state).map_err(|e| e.to_string())?;
         if let Some(p) = path.parent() {
             std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
         }
@@ -90,7 +105,23 @@ impl Pacstrap {
 
     pub fn load_from(path: &PathBuf) -> Result<Self, String> {
         let txt = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-        let packages: Vec<Package> = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
+        // Current format: {"version":N,"target":...,"packages":[...]}
+        if let Ok(state) = serde_json::from_str::<PacstrapState>(&txt) {
+            if state.version != STATE_VERSION {
+                return Err(format!(
+                    "unsupported pacstrap state version {} (expected {})",
+                    state.version, STATE_VERSION
+                ));
+            }
+            return Ok(Self {
+                target: state.target,
+                packages: state.packages,
+            });
+        }
+        // Legacy format: bare package array (no target recorded). Restore
+        // with the conventional /mnt default rather than failing.
+        let packages: Vec<Package> =
+            serde_json::from_str(&txt).map_err(|e| format!("invalid pacstrap state: {e}"))?;
         Ok(Self {
             target: "/mnt".into(),
             packages,
@@ -195,6 +226,44 @@ mod tests {
         std::fs::remove_file(&path).ok();
         // Assert
         assert_eq!(loaded.list_packages().len(), 1);
+        assert_eq!(loaded.list_packages()[0].name, "base");
+    }
+
+    #[test]
+    fn test_save_load_preserves_target_aaa() {
+        // Arrange — non-default target must survive the round trip.
+        let mut p = Pacstrap::new("/mnt/archinstall").unwrap();
+        p.add_package(Package {
+            name: "base".into(),
+            version: None,
+        })
+        .unwrap();
+        let path = std::env::temp_dir().join(format!(
+            "sigmaos-test-pacstrap-tgt-{}.json",
+            std::process::id()
+        ));
+        // Act
+        p.save_to(&path).unwrap();
+        let loaded = Pacstrap::load_from(&path).unwrap();
+        std::fs::remove_file(&path).ok();
+        // Assert
+        assert_eq!(loaded.get_target(), "/mnt/archinstall");
+        assert_eq!(loaded.list_packages().len(), 1);
+    }
+
+    #[test]
+    fn test_load_legacy_bare_array_aaa() {
+        // Arrange — pre-versioning state files were a bare package array.
+        let path = std::env::temp_dir().join(format!(
+            "sigmaos-test-pacstrap-legacy-{}.json",
+            std::process::id()
+        ));
+        std::fs::write(&path, r#"[{"name":"base","version":null}]"#).unwrap();
+        // Act
+        let loaded = Pacstrap::load_from(&path).unwrap();
+        std::fs::remove_file(&path).ok();
+        // Assert — legacy files carry no target; /mnt is the documented default.
+        assert_eq!(loaded.get_target(), "/mnt");
         assert_eq!(loaded.list_packages()[0].name, "base");
     }
 }

@@ -25,7 +25,9 @@ fn main() {
                 if args.len() != 2 {
                     return Err("usage: sigmaos-pacstrap create <target>".into());
                 }
-                let _p = Pacstrap::new(&args[1]).map_err(|e| e.to_string())?;
+                let p = Pacstrap::new(&args[1]).map_err(|e| e.to_string())?;
+                let path = Pacstrap::state_path();
+                p.save_to(&path)?;
                 println!("created pacstrap for {}", args[1]);
             }
             "add" => {
