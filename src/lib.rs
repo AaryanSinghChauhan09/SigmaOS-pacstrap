@@ -100,7 +100,20 @@ impl Pacstrap {
         if let Some(p) = path.parent() {
             std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
         }
-        std::fs::write(path, j).map_err(|e| e.to_string())
+        // Atomic write: temp file in the same directory, then rename, so a
+        // crash mid-write cannot leave a truncated state file. Owner-only
+        // permissions — state may describe the target system layout.
+        let mut tmp = path.clone().into_os_string();
+        tmp.push(".tmp");
+        let tmp = PathBuf::from(tmp);
+        std::fs::write(&tmp, j).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))
+                .map_err(|e| e.to_string())?;
+        }
+        std::fs::rename(&tmp, path).map_err(|e| e.to_string())
     }
 
     pub fn load_from(path: &PathBuf) -> Result<Self, String> {
@@ -265,5 +278,27 @@ mod tests {
         // Assert — legacy files carry no target; /mnt is the documented default.
         assert_eq!(loaded.get_target(), "/mnt");
         assert_eq!(loaded.list_packages()[0].name, "base");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_state_file_owner_only_permissions_aaa() {
+        // Arrange
+        let p = Pacstrap::new("/mnt").unwrap();
+        let path = std::env::temp_dir().join(format!(
+            "sigmaos-test-pacstrap-mode-{}.json",
+            std::process::id()
+        ));
+        // Act
+        p.save_to(&path).unwrap();
+        // Assert — state files must not be world-readable.
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        std::fs::remove_file(&path).ok();
+        assert_eq!(mode, 0o600);
+        // No stray temp file may remain after the atomic rename.
+        let mut tmp = path.clone().into_os_string();
+        tmp.push(".tmp");
+        assert!(!PathBuf::from(tmp).exists());
     }
 }
