@@ -10,6 +10,7 @@ fn usage() -> ! {
     eprintln!("  create <target>");
     eprintln!("  add <package>");
     eprintln!("  list");
+    eprintln!("  install   install configured packages into the target system");
     eprintln!("  path");
     exit(2);
 }
@@ -58,6 +59,10 @@ fn main() {
                 } else {
                     println!("no packages configured");
                 }
+            }
+            "install" => {
+                let n = Pacstrap::install_packages("").map_err(|e| e.to_string())?;
+                println!("installed {} package(s)", n);
             }
             "path" => {
                 println!("{}", Pacstrap::state_path().display());

@@ -140,6 +140,78 @@ impl Pacstrap {
             packages,
         })
     }
+
+    /// Seed the target's pacman localdb from the host's, mirroring
+    /// upstream pacstrap which copies the host package database into
+    /// the new system before installing base packages.
+    pub fn seed_localdb(target: &str) -> Result<PathBuf, PacstrapError> {
+        let host_localdb = std::env::var_os("SIGMAOS_LOCALDB")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("/var/lib/sigmaos/pacman/local"));
+        let dst = PathBuf::from(target).join("var/lib/sigmaos/pacman/local");
+        if !host_localdb.is_dir() {
+            return Ok(dst); // nothing to seed; pacman init will create it
+        }
+        copy_dir_all(&host_localdb, &dst).map_err(|_| PacstrapError::EmptyTarget)?;
+        Ok(dst)
+    }
+
+    /// Install configured packages into `target` via
+    /// `sigmaos-pacman install --root <target>`, recording them in the
+    /// target's own localdb. Returns the number of packages installed.
+    pub fn install_packages(target: &str) -> Result<usize, String> {
+        let path = Self::state_path();
+        if !path.exists() {
+            return Err("no pacstrap state — run `create <target>` first".into());
+        }
+        let spec = Self::load_from(&path).map_err(|e| e.to_string())?;
+        // Empty target means "use the state's recorded target".
+        let target = if target.is_empty() {
+            spec.get_target().to_string()
+        } else {
+            target.to_string()
+        };
+        let localdb = Self::seed_localdb(&target).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(&localdb).map_err(|e| e.to_string())?;
+
+        let pacman = std::env::var_os("SIGMAOS_PACMAN")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("sigmaos-pacman"));
+        let mut installed = 0usize;
+        for pkg in spec.list_packages() {
+            let status = std::process::Command::new(&pacman)
+                .arg("install")
+                .arg("--root")
+                .arg(&target)
+                .arg("--needed")
+                .arg(&pkg.name)
+                .env("SIGMAOS_LOCALDB", &localdb)
+                .status()
+                .map_err(|e| format!("cannot run {}: {e}", pacman.display()))?;
+            if status.success() {
+                installed += 1;
+            } else {
+                return Err(format!("failed to install {}", pkg.name));
+            }
+        }
+        Ok(installed)
+    }
+}
+
+/// Recursively copy a directory tree.
+fn copy_dir_all(src: &PathBuf, dst: &PathBuf) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let ty = entry.file_type()?;
+        let to = dst.join(entry.file_name());
+        if ty.is_dir() {
+            copy_dir_all(&entry.path(), &to)?;
+        } else {
+            std::fs::copy(entry.path(), &to)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -300,5 +372,25 @@ mod tests {
         let mut tmp = path.clone().into_os_string();
         tmp.push(".tmp");
         assert!(!PathBuf::from(tmp).exists());
+    }
+
+    #[test]
+    fn test_seed_localdb_copies_host_db() {
+        // Arrange: fake host localdb + target root under tempdir.
+        let base = std::env::temp_dir().join(format!("pacstrap-test-{}", std::process::id()));
+        let host = base.join("host-local");
+        let target = base.join("target");
+        std::fs::create_dir_all(host.join("foo")).unwrap();
+        std::fs::write(host.join("foo/desc"), "%NAME%\nfoo\n").unwrap();
+        std::fs::create_dir_all(&target).unwrap();
+        // SAFETY-FREE env override scoped to this test; tests run in
+        // the same process so restore afterwards.
+        std::env::set_var("SIGMAOS_LOCALDB", &host);
+        // Act
+        let dst = Pacstrap::seed_localdb(target.to_str().unwrap()).unwrap();
+        std::env::remove_var("SIGMAOS_LOCALDB");
+        // Assert
+        assert!(dst.join("foo/desc").exists());
+        std::fs::remove_dir_all(&base).ok();
     }
 }
