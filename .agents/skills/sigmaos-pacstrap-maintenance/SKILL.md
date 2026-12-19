@@ -1,6 +1,6 @@
 ---
 name: sigmaos-pacstrap-maintenance
-description: Maintain SigmaOS-pacstrap (system): Maintain SigmaOS-pacstrap implementation, tests, security, and SigmaOS fleet parity.
+description: "Maintain SigmaOS-pacstrap (system): Maintain SigmaOS-pacstrap implementation, tests, security, and SigmaOS fleet parity."
 ---
 
 # SigmaOS-pacstrap Maintenance & Parity Skill
