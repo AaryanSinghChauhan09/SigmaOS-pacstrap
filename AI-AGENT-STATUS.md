@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-pacstrap
-- **Description:** Install packages to new system during installation
+- **Description:** Install packages to new system
 - **Implementation:** Rust — 2 source file(s), ~480 LOC + 1 shell script(s), ~42 LOC
 - **Language:** rust · **Maturity:** implemented
 - **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** docs: refresh STATUS.md what's-next + skill maturity + generated snapshots (2026-12-21)
+- **Last commit:** docs: sync skills/ mirror + STATUS.md status fields from registry (2026-12-21)
 - **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
