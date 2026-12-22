@@ -34,6 +34,6 @@ sigmaos-pacstrap list
 
 ## See Also
 
-- [SigmaOS-arch-chroot](https://github.com/AaryanSinghChauhan09/SigmaOS-chroot)
-- [SigmaOS-arch-installer](https://github.com/AaryanSinghChauhan09/SigmaOS-arch-install-scripts)
-- [SigmaOS-pacman](https://github.com/AaryanSinghChauhan09/SigmaOS-pacman)
+- [SigmaOS-chroot](https://github.com/AaryanSinghChauhan09/SigmaOS-chroot) — Faithful port of the GNU coreutils chroot(1) support core:
+- [SigmaOS-arch-install-scripts](https://github.com/AaryanSinghChauhan09/SigmaOS-arch-install-scripts) — Arch install scripts port — guided install planning
+- [SigmaOS-pacman](https://github.com/AaryanSinghChauhan09/SigmaOS-pacman) — Universal Pacman wrapper for SigmaOS. Delegates to the system's pacman while tracking installs in the SigmaOS solver DB. Supports install, remove, and search actions. Generates /etc/pacman.d/sigmaos.conf with core/extra mirrors if needed.
