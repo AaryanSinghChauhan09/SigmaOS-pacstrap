@@ -6,7 +6,7 @@ Install packages to new system during installation
 
 SigmaOS-pacstrap is a SigmaOS component. 
 
-**Provides:** (none declared)
+**Provides:** `pacstrap`, `sigmaos-pacstrap`
 
 **Depends on:** (none)
 
