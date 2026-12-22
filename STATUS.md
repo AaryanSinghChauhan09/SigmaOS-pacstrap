@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Install packages to new system during installation
+- **Description:** Install packages to new system
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-pacstrap` · Version `0.1.0` · Kind `-pacstrap` · Category `sigmaos`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
