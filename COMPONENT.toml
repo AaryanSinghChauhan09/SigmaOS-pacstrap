@@ -9,4 +9,4 @@ provides = ["pacstrap", "sigmaos-pacstrap"]
 depends_on = []
 
 [maturity]
-status = "implemented"
+status = "Implemented"
