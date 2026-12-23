@@ -2,6 +2,7 @@
 name = "SigmaOS-pacstrap"
 description = "Install packages to new system"
 version = "0.1.0"
+language = "rust"
 license = "GPL-3.0-or-later"
 
 [contract]
