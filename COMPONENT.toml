@@ -1,3 +1,4 @@
+[component]
 name = "SigmaOS-pacstrap"
 description = "Install packages to new system"
 version = "0.1.0"
