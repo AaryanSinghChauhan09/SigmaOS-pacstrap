@@ -32,6 +32,11 @@ sigmaos-pacstrap list
 - `list` - List configured packages
 - `path` - Show state file path
 
+## What's next
+
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## See Also
 
 - [SigmaOS-chroot](https://github.com/AaryanSinghChauhan09/SigmaOS-chroot) — Faithful port of the GNU coreutils chroot(1) support core:
